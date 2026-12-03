@@ -20,6 +20,7 @@ import {
   getLanguageById,
 } from "@/lib/languages";
 import type {
+  DeckMode,
   EvaluationResult,
   SoundCategoryId,
   WordItem,
@@ -47,9 +48,13 @@ export function PronunciationCoach() {
   const [languageId, setLanguageId] = useState(DEFAULT_LANGUAGE_ID);
   const language = useMemo(() => getLanguageById(languageId), [languageId]);
 
+  const [deckMode, setDeckMode] = useState<DeckMode>("scenarios");
+  const [activeScenarioId, setActiveScenarioId] = useState<string>(
+    language.scenarios[0]?.id ?? ""
+  );
   const [activeCategory, setActiveCategory] = useState<SoundCategoryId>("all");
   const [selectedWordId, setSelectedWordId] = useState<string>(
-    language.words[0]?.id ?? ""
+    language.scenarios[0]?.words[0]?.id ?? language.words[0]?.id ?? ""
   );
   const [customWord, setCustomWord] = useState<WordItem | null>(null);
   const [customInput, setCustomInput] = useState("");
@@ -86,11 +91,21 @@ export function PronunciationCoach() {
     supported: ttsSupported,
   } = useSpeechSynthesis();
 
-  // Filtered deck words for the current category
+  const activeScenario = useMemo(() => {
+    return (
+      language.scenarios.find((s) => s.id === activeScenarioId) ??
+      language.scenarios[0]
+    );
+  }, [language.scenarios, activeScenarioId]);
+
+  // Filtered deck words for the active mode (Scenarios vs Tricky Sounds)
   const filteredWords = useMemo(() => {
+    if (deckMode === "scenarios") {
+      return activeScenario?.words ?? language.words;
+    }
     if (activeCategory === "all") return language.words;
     return language.words.filter((w) => w.category === activeCategory);
-  }, [language.words, activeCategory]);
+  }, [deckMode, activeScenario, language.words, activeCategory]);
 
   // Active word: custom word takes precedence when active, otherwise selected deck word
   const currentWord: WordItem = useMemo(() => {
@@ -109,11 +124,14 @@ export function PronunciationCoach() {
 
   const categoryLabel = useMemo(() => {
     if (currentWord?.isCustom) return "Custom Word";
+    if (deckMode === "scenarios" && activeScenario) {
+      return `${activeScenario.emoji} ${activeScenario.label}`;
+    }
     return (
       language.categories.find((c) => c.id === currentWord?.category)?.label ??
       "Practice"
     );
-  }, [currentWord, language.categories]);
+  }, [currentWord, deckMode, activeScenario, language.categories]);
 
   // Check optional APP_PIN requirement on mount
   useEffect(() => {
@@ -180,16 +198,73 @@ export function PronunciationCoach() {
       if (isRecording) stopRecording();
       const nextLang = getLanguageById(nextLangId);
       setLanguageId(nextLang.id);
+      setDeckMode("scenarios");
+      setActiveScenarioId(nextLang.scenarios[0]?.id ?? "");
       setActiveCategory("all");
       setCustomWord(null);
-      setSelectedWordId(nextLang.words[0]?.id ?? "");
+      setSelectedWordId(
+        nextLang.scenarios[0]?.words[0]?.id ?? nextLang.words[0]?.id ?? ""
+      );
       resetAttempt();
     },
     [isRecording, resetAttempt, stopRecording, stopSpeech]
   );
 
+  const handleSelectDeckMode = useCallback(
+    (nextMode: DeckMode) => {
+      stopSpeech();
+      setDeckMode(nextMode);
+      setCustomWord(null);
+      if (nextMode === "scenarios") {
+        const scenario =
+          language.scenarios.find((s) => s.id === activeScenarioId) ??
+          language.scenarios[0];
+        if (scenario) {
+          setActiveScenarioId(scenario.id);
+          if (scenario.words[0]) {
+            setSelectedWordId(scenario.words[0].id);
+          }
+        }
+      } else {
+        const nextList =
+          activeCategory === "all"
+            ? language.words
+            : language.words.filter((w) => w.category === activeCategory);
+        if (nextList[0]) {
+          setSelectedWordId(nextList[0].id);
+        }
+      }
+      resetAttempt();
+    },
+    [
+      activeCategory,
+      activeScenarioId,
+      language.scenarios,
+      language.words,
+      resetAttempt,
+      stopSpeech,
+    ]
+  );
+
+  const handleSelectScenario = useCallback(
+    (scenarioId: string) => {
+      stopSpeech();
+      setDeckMode("scenarios");
+      setActiveScenarioId(scenarioId);
+      setCustomWord(null);
+      const scenario = language.scenarios.find((s) => s.id === scenarioId);
+      if (scenario?.words[0]) {
+        setSelectedWordId(scenario.words[0].id);
+      }
+      resetAttempt();
+    },
+    [language.scenarios, resetAttempt, stopSpeech]
+  );
+
   const handleSelectCategory = useCallback(
     (categoryId: SoundCategoryId) => {
+      stopSpeech();
+      setDeckMode("sounds");
       setActiveCategory(categoryId);
       setCustomWord(null);
       const nextList =
@@ -201,7 +276,7 @@ export function PronunciationCoach() {
       }
       resetAttempt();
     },
-    [language.words, resetAttempt]
+    [language.words, resetAttempt, stopSpeech]
   );
 
   const handleSelectWord = useCallback(
@@ -455,7 +530,11 @@ export function PronunciationCoach() {
           <div className="mt-5 text-center">
             <p
               lang={language.bcp47}
-              className="font-serif text-[2.75rem] leading-[1.08] font-medium tracking-[-0.02em] text-ink break-words"
+              className={`font-serif leading-[1.1] font-medium tracking-[-0.02em] text-ink break-words ${
+                currentWord.word.length > 12
+                  ? "text-[2.15rem]"
+                  : "text-[2.75rem]"
+              }`}
             >
               {currentWord.word}
             </p>
@@ -572,26 +651,102 @@ export function PronunciationCoach() {
             </button>
           </form>
 
-          {/* Sound Category Filter Pills */}
-          <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
-            {language.categories.map((cat) => {
-              const active = !customWord && activeCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleSelectCategory(cat.id)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
-                    active
-                      ? "bg-ink text-white"
-                      : "bg-subtle text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
+          {/* Deck Mode Switcher: Everyday Scenarios vs Tricky Sounds */}
+          <div className="flex items-center justify-between gap-2">
+            <div
+              role="tablist"
+              aria-label="Practice deck mode"
+              className="inline-flex rounded-full bg-subtle p-1"
+            >
+              <button
+                id="mode-scenarios-tab"
+                type="button"
+                role="tab"
+                aria-selected={deckMode === "scenarios"}
+                onClick={() => handleSelectDeckMode("scenarios")}
+                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                  deckMode === "scenarios"
+                    ? "bg-surface text-ink shadow-[0_1px_2px_rgba(26,29,36,0.08)]"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Scenarios
+              </button>
+              <button
+                id="mode-sounds-tab"
+                type="button"
+                role="tab"
+                aria-selected={deckMode === "sounds"}
+                onClick={() => handleSelectDeckMode("sounds")}
+                className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                  deckMode === "sounds"
+                    ? "bg-surface text-ink shadow-[0_1px_2px_rgba(26,29,36,0.08)]"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                Tricky Sounds
+              </button>
+            </div>
+
+            {deckMode === "scenarios" && activeScenario && !customWord && (
+              <span className="truncate text-[11px] text-ink-faint">
+                {activeScenario.words.length} phrases
+              </span>
+            )}
           </div>
+
+          {/* Scenario Pills or Sound Category Filter Pills */}
+          {deckMode === "scenarios" ? (
+            <div className="space-y-1.5">
+              <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+                {language.scenarios.map((scenario) => {
+                  const active =
+                    !customWord && activeScenario?.id === scenario.id;
+                  return (
+                    <button
+                      key={scenario.id}
+                      id={`scenario-${scenario.id}-btn`}
+                      type="button"
+                      onClick={() => handleSelectScenario(scenario.id)}
+                      className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                        active
+                          ? "bg-ink text-white"
+                          : "bg-subtle text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      <span aria-hidden="true">{scenario.emoji}</span>
+                      <span>{scenario.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {activeScenario && !customWord && (
+                <p className="text-xs text-ink-faint">
+                  {activeScenario.description}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+              {language.categories.map((cat) => {
+                const active = !customWord && activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleSelectCategory(cat.id)}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
+                      active
+                        ? "bg-ink text-white"
+                        : "bg-subtle text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Starter Deck Word Chips */}
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">

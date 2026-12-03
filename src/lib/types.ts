@@ -1,3 +1,5 @@
+export type DeckMode = "scenarios" | "sounds";
+
 export type SoundCategoryId =
   | "all"
   | "uvular-r"
@@ -15,9 +17,17 @@ export interface WordItem {
   word: string;
   ipa: string;
   meaning: string;
-  category: Exclude<SoundCategoryId, "all">;
+  category: string;
   focusHint: string;
   isCustom?: boolean;
+}
+
+export interface ScenarioGroup {
+  id: string;
+  label: string;
+  emoji: string;
+  description: string;
+  words: WordItem[];
 }
 
 export interface LanguageConfig {
@@ -29,6 +39,7 @@ export interface LanguageConfig {
   available: boolean;
   categories: SoundCategory[];
   words: WordItem[];
+  scenarios: ScenarioGroup[];
 }
 
 export type EvaluationRating =

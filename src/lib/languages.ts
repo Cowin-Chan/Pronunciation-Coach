@@ -1,4 +1,9 @@
-import type { LanguageConfig, SoundCategory, WordItem } from "./types";
+import type {
+  LanguageConfig,
+  ScenarioGroup,
+  SoundCategory,
+  WordItem,
+} from "./types";
 
 const FRENCH_CATEGORIES: SoundCategory[] = [
   { id: "all", label: "All Sounds" },
@@ -50,7 +55,8 @@ const FRENCH_WORDS: WordItem[] = [
     ipa: "/ty/",
     meaning: "you (informal)",
     category: "u-vs-ou",
-    focusHint: "Shape lips for 'oo', but push your tongue forward as if saying 'ee'.",
+    focusHint:
+      "Shape lips for 'oo', but push your tongue forward as if saying 'ee'.",
   },
   {
     id: "fr-tout",
@@ -84,7 +90,8 @@ const FRENCH_WORDS: WordItem[] = [
     ipa: "/bɔ̃.ʒuʁ/",
     meaning: "hello / good day",
     category: "nasal",
-    focusHint: "Let 'on' resonate through the nose without touching tongue for n.",
+    focusHint:
+      "Let 'on' resonate through the nose without touching tongue for n.",
   },
   {
     id: "fr-pain",
@@ -146,6 +153,273 @@ const FRENCH_WORDS: WordItem[] = [
   },
 ];
 
+const FRENCH_SCENARIOS: ScenarioGroup[] = [
+  {
+    id: "restaurant",
+    label: "Restaurant",
+    emoji: "🍽️",
+    description: "Ordering food, drinks, and asking for the check",
+    words: [
+      {
+        id: "sc-rest-table",
+        word: "une table",
+        ipa: "/yn tabl/",
+        meaning: "a table",
+        category: "restaurant",
+        focusHint: "Front rounded u in 'une', crisp 'tah-bl' with light l.",
+      },
+      {
+        id: "sc-rest-eau",
+        word: "de l'eau",
+        ipa: "/də lo/",
+        meaning: "some water",
+        category: "restaurant",
+        focusHint: "Soft neutral 'duh', then clean rounded 'loh' without a w glide.",
+      },
+      {
+        id: "sc-rest-svp",
+        word: "s'il vous plaît",
+        ipa: "/sil vu plɛ/",
+        meaning: "please",
+        category: "restaurant",
+        focusHint: "Link 's'il' + 'vous' smoothly; final s in vous and t in plaît are silent.",
+      },
+      {
+        id: "sc-rest-addition",
+        word: "l'addition",
+        ipa: "/la.di.sjɔ̃/",
+        meaning: "the bill / check",
+        category: "restaurant",
+        focusHint: "End on a rounded nasal 'syon' without pronouncing a hard n.",
+      },
+      {
+        id: "sc-rest-delicieux",
+        word: "c'est délicieux",
+        ipa: "/sɛ de.li.sjø/",
+        meaning: "it's delicious",
+        category: "restaurant",
+        focusHint: "Round your lips on the final '-eux' vowel; final x is silent.",
+      },
+      {
+        id: "sc-rest-menu",
+        word: "la carte",
+        ipa: "/la kaʁt/",
+        meaning: "the menu",
+        category: "restaurant",
+        focusHint: "Open 'ah' in carte with a gentle back-of-throat r before t.",
+      },
+    ],
+  },
+  {
+    id: "shopping",
+    label: "Store",
+    emoji: "🛍️",
+    description: "Asking prices, paying, and buying items in a shop",
+    words: [
+      {
+        id: "sc-shop-combien",
+        word: "combien",
+        ipa: "/kɔ̃.bjɛ̃/",
+        meaning: "how much?",
+        category: "shopping",
+        focusHint: "Two nasal vowels: rounded 'kon' followed by bright 'byen'.",
+      },
+      {
+        id: "sc-shop-voudrais",
+        word: "je voudrais",
+        ipa: "/ʒə vu.dʁɛ/",
+        meaning: "I would like",
+        category: "shopping",
+        focusHint: "Soft 'zhuh', tight 'voo', then smooth d-r-eh; final s is silent.",
+      },
+      {
+        id: "sc-shop-sac",
+        word: "un sac",
+        ipa: "/œ̃ sak/",
+        meaning: "a bag",
+        category: "shopping",
+        focusHint: "Short nasal 'un', then crisp 'sak' with an audible final k.",
+      },
+      {
+        id: "sc-shop-payer",
+        word: "par carte",
+        ipa: "/paʁ kaʁt/",
+        meaning: "by card",
+        category: "shopping",
+        focusHint: "Keep both uvular r sounds light and relaxed in the throat.",
+      },
+      {
+        id: "sc-shop-cher",
+        word: "c'est cher",
+        ipa: "/sɛ ʃɛʁ/",
+        meaning: "it's expensive",
+        category: "shopping",
+        focusHint: "Pronounce the final r in 'cher' softly after open 'eh'.",
+      },
+      {
+        id: "sc-shop-merci",
+        word: "merci beaucoup",
+        ipa: "/mɛʁ.si bo.ku/",
+        meaning: "thank you very much",
+        category: "shopping",
+        focusHint: "Even rhythm across all four syllables; drop the final p.",
+      },
+    ],
+  },
+  {
+    id: "cafe",
+    label: "Café & Bakery",
+    emoji: "🥐",
+    description: "Ordering coffee and pastries at a boulangerie",
+    words: [
+      {
+        id: "sc-cafe-cafe",
+        word: "un café",
+        ipa: "/œ̃ ka.fe/",
+        meaning: "a coffee",
+        category: "cafe",
+        focusHint: "Pure crisp 'eh' on the final é — don't glide into 'ay'.",
+      },
+      {
+        id: "sc-cafe-baguette",
+        word: "une baguette",
+        ipa: "/yn ba.ɡɛt/",
+        meaning: "a baguette",
+        category: "cafe",
+        focusHint: "Tight rounded u in 'une', then crisp open 'ba-get'.",
+      },
+      {
+        id: "sc-cafe-painchoc",
+        word: "pain au chocolat",
+        ipa: "/pɛ̃ o ʃɔ.kɔ.la/",
+        meaning: "chocolate croissant",
+        category: "cafe",
+        focusHint: "Nasal 'pan', pure 'oh', soft 'sh', and drop the final t.",
+      },
+      {
+        id: "sc-cafe-emporter",
+        word: "à emporter",
+        ipa: "/a ɑ̃.pɔʁ.te/",
+        meaning: "to go / takeaway",
+        category: "cafe",
+        focusHint: "Open 'ah' + nasal 'ahn', soft r, crisp final 'teh' (silent r).",
+      },
+      {
+        id: "sc-cafe-surplace",
+        word: "sur place",
+        ipa: "/syʁ plas/",
+        meaning: "for here / dine in",
+        category: "cafe",
+        focusHint: "Front rounded u in 'sur' with light throat r, then crisp 'plahs'.",
+      },
+    ],
+  },
+  {
+    id: "transit",
+    label: "Getting Around",
+    emoji: "🚇",
+    description: "Directions, tickets, and navigating the city",
+    words: [
+      {
+        id: "sc-tr-ouest",
+        word: "où est",
+        ipa: "/u ɛ/",
+        meaning: "where is…?",
+        category: "transit",
+        focusHint: "Tight rounded 'oo' followed by open 'eh'; final s and t are silent.",
+      },
+      {
+        id: "sc-tr-metro",
+        word: "le métro",
+        ipa: "/lə me.tʁo/",
+        meaning: "the subway",
+        category: "transit",
+        focusHint: "Crisp 'meh', blend t + uvular r into a pure rounded 'oh'.",
+      },
+      {
+        id: "sc-tr-billet",
+        word: "un billet",
+        ipa: "/œ̃ bi.jɛ/",
+        meaning: "a ticket",
+        category: "transit",
+        focusHint: "The double l sounds like a 'y' ('bee-yeh'); final t is silent.",
+      },
+      {
+        id: "sc-tr-gauche",
+        word: "à gauche",
+        ipa: "/a ɡoʃ/",
+        meaning: "on the left",
+        category: "transit",
+        focusHint: "Pure rounded 'goh' followed by a soft 'sh' sound.",
+      },
+      {
+        id: "sc-tr-droite",
+        word: "à droite",
+        ipa: "/a dʁwat/",
+        meaning: "on the right",
+        category: "transit",
+        focusHint: "Roll softly from d + uvular r into 'waht' with audible final t.",
+      },
+      {
+        id: "sc-tr-toutdroit",
+        word: "tout droit",
+        ipa: "/tu dʁwa/",
+        meaning: "straight ahead",
+        category: "transit",
+        focusHint: "Both final t's are silent: say 'too drwah' cleanly.",
+      },
+    ],
+  },
+  {
+    id: "greetings",
+    label: "Everyday",
+    emoji: "👋",
+    description: "Polite greetings and quick social phrases",
+    words: [
+      {
+        id: "sc-gr-enchante",
+        word: "enchanté",
+        ipa: "/ɑ̃.ʃɑ̃.te/",
+        meaning: "nice to meet you",
+        category: "greetings",
+        focusHint: "Two deep nasal 'ahn' syllables separated by soft 'sh', ending in 'teh'.",
+      },
+      {
+        id: "sc-gr-excusez",
+        word: "excusez-moi",
+        ipa: "/ɛk.sky.ze mwa/",
+        meaning: "excuse me",
+        category: "greetings",
+        focusHint: "Keep lips rounded on 'u' in '-scu-', then 'zeh mwah'.",
+      },
+      {
+        id: "sc-gr-pardon",
+        word: "pardon",
+        ipa: "/paʁ.dɔ̃/",
+        meaning: "sorry / pardon me",
+        category: "greetings",
+        focusHint: "Soft throat r in 'par', then rounded nasal 'don' without final n.",
+      },
+      {
+        id: "sc-gr-aurevoir",
+        word: "au revoir",
+        ipa: "/o ʁə.vwaʁ/",
+        meaning: "goodbye",
+        category: "greetings",
+        focusHint: "Often flows as 'oh r-vwahr' with two light back-of-throat r's.",
+      },
+      {
+        id: "sc-gr-journee",
+        word: "bonne journée",
+        ipa: "/bɔn ʒuʁ.ne/",
+        meaning: "have a nice day",
+        category: "greetings",
+        focusHint: "Clear 'bon', soft 'zhoor', and crisp 'neh' with no glide.",
+      },
+    ],
+  },
+];
+
 export const LANGUAGES: LanguageConfig[] = [
   {
     id: "fr",
@@ -156,6 +430,7 @@ export const LANGUAGES: LanguageConfig[] = [
     available: true,
     categories: FRENCH_CATEGORIES,
     words: FRENCH_WORDS,
+    scenarios: FRENCH_SCENARIOS,
   },
   {
     id: "es",
@@ -166,6 +441,7 @@ export const LANGUAGES: LanguageConfig[] = [
     available: false,
     categories: [{ id: "all", label: "All Sounds" }],
     words: [],
+    scenarios: [],
   },
   {
     id: "ja",
@@ -176,6 +452,7 @@ export const LANGUAGES: LanguageConfig[] = [
     available: false,
     categories: [{ id: "all", label: "All Sounds" }],
     words: [],
+    scenarios: [],
   },
 ];
 
