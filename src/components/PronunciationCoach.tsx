@@ -58,6 +58,7 @@ export function PronunciationCoach() {
   );
   const [customWord, setCustomWord] = useState<WordItem | null>(null);
   const [customInput, setCustomInput] = useState("");
+  const [isTranslating, setIsTranslating] = useState(false);
 
   // Evaluation state
   const [isEvaluating, setIsEvaluating] = useState(false);
@@ -304,24 +305,88 @@ export function PronunciationCoach() {
   );
 
   const handleCustomSubmit = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
       const trimmed = customInput.trim();
-      if (!trimmed) return;
+      if (!trimmed || isTranslating) return;
+
       stopSpeech();
-      setCustomWord({
-        id: `custom-${Date.now()}`,
-        word: trimmed,
-        ipa: "",
-        meaning: "Custom practice word",
-        category: "uvular-r",
-        focusHint: `Tap Listen to hear "${trimmed}" in ${language.name}, then record your attempt.`,
-        isCustom: true,
-      });
-      setCustomInput("");
-      resetAttempt();
+      setIsTranslating(true);
+      setApiError(null);
+
+      try {
+        const headers: HeadersInit = { "Content-Type": "application/json" };
+        if (savedPin) {
+          headers["x-app-pin"] = savedPin;
+        }
+
+        const res = await fetch("/api/translate", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            text: trimmed,
+            languageCode: language.bcp47,
+            languageName: language.name,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          word?: string;
+          ipa?: string;
+          meaning?: string;
+          focusHint?: string;
+          error?: string;
+          code?: string;
+        };
+
+        if (res.status === 401 && data.code === "PIN_REQUIRED") {
+          window.localStorage.removeItem(PIN_STORAGE_KEY);
+          setSavedPin(null);
+          setPinRequired(true);
+          setShowPinGate(true);
+          setIsTranslating(false);
+          return;
+        }
+
+        if (!res.ok || !data.word) {
+          setApiError(
+            data.error ||
+              "Could not translate that word right now. Please try again."
+          );
+          setIsTranslating(false);
+          return;
+        }
+
+        setCustomWord({
+          id: `custom-${Date.now()}`,
+          word: data.word,
+          ipa: data.ipa ?? "",
+          meaning: data.meaning || trimmed,
+          category: "custom",
+          focusHint:
+            data.focusHint ||
+            `Tap Listen to hear "${data.word}" in ${language.name}, then record your attempt.`,
+          isCustom: true,
+        });
+        setCustomInput("");
+        resetAttempt();
+      } catch {
+        setApiError(
+          "Network error while translating. Check your connection and try again."
+        );
+      } finally {
+        setIsTranslating(false);
+      }
     },
-    [customInput, language.name, resetAttempt, stopSpeech]
+    [
+      customInput,
+      isTranslating,
+      language.bcp47,
+      language.name,
+      resetAttempt,
+      savedPin,
+      stopSpeech,
+    ]
   );
 
   const evaluateRecording = useCallback(
@@ -626,28 +691,41 @@ export function PronunciationCoach() {
 
         {/* Word Deck & Custom Word Picker */}
         <section aria-label="Word selection" className="space-y-3 pt-1">
-          {/* Custom Word Input */}
+          {/* Custom Word Input (English or Target Language) */}
           <form onSubmit={handleCustomSubmit} className="flex gap-2">
             <label htmlFor="custom-word-input" className="sr-only">
-              Practice any {language.name} word
+              Type an English or {language.name} word to practice
             </label>
             <input
               id="custom-word-input"
               type="text"
               value={customInput}
+              disabled={isTranslating}
               onChange={(e) => setCustomInput(e.target.value)}
-              placeholder={`Type any ${language.name} word or phrase…`}
-              maxLength={80}
-              className="min-w-0 flex-1 rounded-2xl border border-stone-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+              placeholder={`Type in English or ${language.name}…`}
+              maxLength={100}
+              className="min-w-0 flex-1 rounded-2xl border border-stone-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none disabled:opacity-60"
             />
             <button
               id="custom-word-submit-btn"
               type="submit"
-              disabled={customInput.trim().length === 0}
-              className="flex shrink-0 items-center gap-1 rounded-2xl border border-stone-border bg-surface px-3.5 py-2.5 text-sm font-semibold text-ink transition active:scale-[0.97] hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-45"
+              disabled={isTranslating || customInput.trim().length === 0}
+              className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-stone-border bg-surface px-3.5 py-2.5 text-sm font-semibold text-ink transition active:scale-[0.97] hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Practice
+              {isTranslating ? (
+                <>
+                  <Loader2
+                    className="h-4 w-4 animate-spin text-accent"
+                    aria-hidden="true"
+                  />
+                  <span>Translating…</span>
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <span>Practice</span>
+                </>
+              )}
             </button>
           </form>
 
