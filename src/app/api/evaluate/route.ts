@@ -140,8 +140,9 @@ export async function POST(request: NextRequest) {
     const base64Audio = Buffer.from(arrayBuffer).toString("base64");
     const mimeType = normalizeMimeType(audio.type);
 
-    // 4. Call Gemini 2.5 Flash with structured JSON output
+    // 4. Call Gemini with structured JSON output
     const ai = new GoogleGenAI({ apiKey });
+    const model = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 
     const prompt = [
       `You are a warm, precise, expert ${languageName} (${languageCode}) pronunciation coach.`,
@@ -158,7 +159,7 @@ export async function POST(request: NextRequest) {
     ].join("\n");
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model,
       contents: [
         {
           role: "user",
